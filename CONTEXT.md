@@ -13,6 +13,10 @@ These terms come from Org-mode (the Emacs outliner/PIM system this app is a clie
 - **Capture** — A quick-entry workflow. New nodes go into a special `CAPTURE_FILE` and are pushed to the remote during next sync.
 - **Sync** — The process of pulling remote org files (via WebDAV, SSH, or SD card) into the local SQLite DB, parsing them, and pushing local edits back.
 - **Undo (撤销)** — Reverts the last local operation by discarding its pending OrgEdit(s) and restoring the old value to the local DB. Only valid **before sync**: once edits are pushed to the remote and consumed, the operation is permanent. Sync is the undo horizon.
+- **Interval Sync (周期同步)** — Automatic sync repeating at a fixed interval (e.g. every 30 min). Controlled by a master switch. Coexists independently with Sync Schedule.
+- **Sync Schedule (同步计划)** — A set of rules that trigger a sync automatically at predefined time points. Controlled by a master switch, independent of Interval Sync; both may be active at once.
+- **Schedule Rule (计划规则)** — One rule inside the Sync Schedule. Two forms: **Structured Rule (结构化规则)** — one time of day plus the weekdays it applies to; **Expression Rule (表达式规则)** — a standard 5-field cron expression (分 时 日 月 周), able to express day-of-month/month constraints beyond the structured form. Each rule can be enabled/disabled individually; rules falling due at the same moment merge into one sync.
+- **Catch-up (补跑)** — When the device was asleep/off during a due trigger point, the sync is still performed once on wake-up if the missed point falls within the catch-up window (时长可配置); otherwise it is dropped and the next matching point is awaited. Network failure at trigger time is NOT catch-up eligible — it waits for the next matching point.
 
 ## Repository Layer
 

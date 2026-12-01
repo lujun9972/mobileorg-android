@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.preference.PreferenceManager;
 import android.util.Log;
 
+import com.matburt.mobileorg.Gui.Theme.CustomThemeStore;
 import com.matburt.mobileorg.R;
 
 import org.json.JSONException;
@@ -48,6 +49,11 @@ public class SyncConfigHelper {
     ));
 
     public static final String DEFAULT_FILENAME = "mobileorg_sync_config.json";
+
+    static {
+        // Custom theme travels with the sync config (single source of keys).
+        SYNC_KEYS.addAll(Arrays.asList(CustomThemeStore.prefKeys()));
+    }
 
     /**
      * Export sync config to a URI (obtained via SAF ACTION_CREATE_DOCUMENT).

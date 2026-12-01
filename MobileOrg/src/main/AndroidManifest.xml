@@ -247,6 +247,10 @@
             android:label="@string/preference_theme_editor" />
 
         <activity
+            android:name=".Gui.Settings.SyncScheduleActivity"
+            android:label="@string/sync_schedule_title" />
+
+        <activity
             android:name=".Gui.Help.HelpActivity"
             android:label="@string/help_title"
             android:parentActivityName=".Gui.Outline.OutlineActivity" />

@@ -174,6 +174,8 @@
     <string name="sync_schedule_next_fire">Next: %s</string>
     <string name="sync_schedule_never">No upcoming trigger</string>
     <string name="sync_schedule_every_day">Every day</string>
+    <string name="sync_schedule_no_weekday">Select at least one weekday</string>
+    <string name="sync_schedule_delete_confirm">Delete this rule?</string>
     <string name="preference_view_wrap_lines">Wrap lines</string>
     <string name="preference_view_wrap_lines_summary">Using custom line wrapping when viewing nodes</string>
     <string name="preference_default_todo_summary">Default todo when capturing files</string>

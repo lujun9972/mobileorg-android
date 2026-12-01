@@ -37,6 +37,37 @@
                     android:key="@string/key_syncWifiOnly"
                     android:summary="@string/preference_sync_wifi_only_summary"
                     android:title="@string/preference_sync_wifi_only" />
+
+                <CheckBoxPreference
+                    android:defaultValue="false"
+                    android:key="@string/key_syncScheduleEnabled"
+                    android:summary="@string/preference_syncSchedule_summary"
+                    android:title="@string/preference_syncSchedule" />
+
+                <CheckBoxPreference
+                    android:defaultValue="false"
+                    android:dependency="@string/key_syncScheduleEnabled"
+                    android:key="@string/key_syncScheduleExact"
+                    android:summary="@string/preference_syncSchedule_exact_summary"
+                    android:title="@string/preference_syncSchedule_exact" />
+
+                <ListPreference
+                    android:defaultValue="7200000"
+                    android:dependency="@string/key_syncScheduleEnabled"
+                    android:entries="@array/syncScheduleCatchUpWindows"
+                    android:entryValues="@array/syncScheduleCatchUpWindowsVals"
+                    android:key="@string/key_syncScheduleCatchUpWindow"
+                    android:summary="@string/preference_syncSchedule_catchup_summary"
+                    android:title="@string/preference_syncSchedule_catchup" />
+
+                <Preference
+                    android:dependency="@string/key_syncScheduleEnabled"
+                    android:summary="@string/preference_syncSchedule_rules_summary"
+                    android:title="@string/preference_syncSchedule_rules" >
+                    <intent
+                        android:targetPackage="com.matburt.mobileorg"
+                        android:targetClass="com.matburt.mobileorg.Gui.Settings.SyncScheduleActivity" />
+                </Preference>
             </PreferenceCategory>
             <PreferenceCategory android:title="@string/preference_advanced" >
                 <CheckBoxPreference

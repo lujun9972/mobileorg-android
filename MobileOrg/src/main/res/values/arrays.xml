@@ -43,6 +43,20 @@
         <item>21600000</item>
         <item>43200000</item>
     </string-array>
+    <string-array name="syncScheduleCatchUpWindows">
+        <item>Off</item>
+        <item>30 min</item>
+        <item>1 hour</item>
+        <item>2 hours</item>
+        <item>4 hours</item>
+    </string-array>
+    <string-array name="syncScheduleCatchUpWindowsVals">
+        <item>0</item>
+        <item>1800000</item>
+        <item>3600000</item>
+        <item>7200000</item>
+        <item>14400000</item>
+    </string-array>
     <string-array name="viewRecursionLevelsVals">
         <item>0</item>
         <item>1</item>

@@ -84,13 +84,13 @@ public class ReminderScheduler {
      * {@code true} on API ≤ 30 (where exact alarms need no special permission and
      * the method itself does not exist).
      */
-    private static boolean canExactAlarms(AlarmManager am) {
+    public static boolean canExactAlarms(AlarmManager am) {
         if (Build.VERSION.SDK_INT < 31) return true;
         return am.canScheduleExactAlarms();
     }
 
     /** Apply the chosen strategy to an AlarmManager. */
-    private static void applyStrategy(AlarmManager am, AlarmStrategy strategy,
+    public static void applyStrategy(AlarmManager am, AlarmStrategy strategy,
             int type, long triggerAtMillis, PendingIntent pi) {
         switch (strategy) {
             case EXACT_ALLOW_IDLE:

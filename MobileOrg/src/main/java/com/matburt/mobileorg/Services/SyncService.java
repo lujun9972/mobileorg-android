@@ -26,6 +26,7 @@ import com.matburt.mobileorg.Synchronizers.SynchronizerInterface;
 import com.matburt.mobileorg.Synchronizers.WebDAVSynchronizer;
 import com.matburt.mobileorg.util.Compat;
 import com.matburt.mobileorg.util.ReminderScheduler;
+import com.matburt.mobileorg.util.SyncSchedule;
 import android.util.Log;
 
 public class SyncService extends Service implements
@@ -85,6 +86,13 @@ public class SyncService extends Service implements
 		}
 
 		String action = intent.getStringExtra(ACTION);
+
+		if (SyncSchedule.ACTION_SYNC_SCHEDULE.equals(intent.getAction())) {
+			// Sync Schedule one-shot alarm chain: re-arm the next point first,
+			// then fall through to the sync branch below (extra stays null;
+			// syncRunning already guards concurrent triggers).
+			SyncSchedule.scheduleNext(this);
+		}
 
 		if (Compat.isAtLeastO()) {
 			Compat.createNotificationChannel(this, CHANNEL_ID, "MobileOrg Sync");
@@ -204,9 +212,9 @@ public class SyncService extends Service implements
 			Intent intent = new Intent(this, SyncService.class);
 			this.alarmIntent = Compat.getServicePendingIntent(appInst, 0,
 					intent, Compat.FLAG_IMMUTABLE);
-			alarmManager.setRepeating(AlarmManager.RTC,
+			alarmManager.setRepeating(AlarmManager.RTC_WAKEUP,
 					System.currentTimeMillis() + interval, interval,
-					alarmIntent);
+					alarmIntent); // WAKEUP: fire even while the device sleeps (old RTC silently missed fires)
 
 			this.alarmScheduled = true;
 		}

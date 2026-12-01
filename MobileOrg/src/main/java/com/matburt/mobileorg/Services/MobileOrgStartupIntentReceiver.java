@@ -26,6 +26,15 @@ public class MobileOrgStartupIntentReceiver extends BroadcastReceiver {
 			SyncService.startAlarm(context);
 		}
 
+		// Sync Schedule: unconditional — scheduleNext/catchUpIfMissed check
+		// KEY_ENABLED themselves. Re-arm after boot since alarms don't survive.
+		try {
+			com.matburt.mobileorg.util.SyncSchedule.scheduleNext(context);
+			com.matburt.mobileorg.util.SyncSchedule.catchUpIfMissed(context);
+		} catch (Exception e) {
+			Log.w("MobileOrg", "Failed to arm sync schedule on boot: " + e.getMessage());
+		}
+
 		Intent calIntent = new Intent(context, CalendarSyncService.class);
 		calIntent.putExtra(CalendarSyncService.FILELIST, new String[] {});
 		context.startService(calIntent);

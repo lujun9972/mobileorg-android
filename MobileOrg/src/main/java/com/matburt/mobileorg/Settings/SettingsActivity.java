@@ -1,5 +1,6 @@
 package com.matburt.mobileorg.Settings;
 
+import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -33,6 +34,7 @@ import com.matburt.mobileorg.Settings.Synchronizers.ScpSettingsActivity;
 import com.matburt.mobileorg.Settings.Synchronizers.WebDAVSettingsActivity;
 import com.matburt.mobileorg.util.OrgUtils;
 import com.matburt.mobileorg.util.SyncConfigHelper;
+import com.matburt.mobileorg.util.SyncSchedule;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,6 +53,10 @@ public class SettingsActivity extends PreferenceActivity implements
 	private String KEY_THEME;
 	private String KEY_FONT_SIZE;
 	private String KEY_QUICK_TODOS;
+	private String KEY_SCHEDULE_ENABLED;
+	private String KEY_SCHEDULE_EXACT;
+	private String KEY_SCHEDULE_CATCHUP;
+	private String KEY_SCHEDULE_RULES;
 
 
 	private SharedPreferences appSettings;
@@ -85,6 +91,10 @@ public class SettingsActivity extends PreferenceActivity implements
 		this.KEY_THEME = getString(R.string.key_theme);
 		this.KEY_FONT_SIZE = getString(R.string.key_fontSize);
 		this.KEY_QUICK_TODOS = getString(R.string.key_quick_todos);
+		this.KEY_SCHEDULE_ENABLED = getString(R.string.key_syncScheduleEnabled);
+		this.KEY_SCHEDULE_EXACT = getString(R.string.key_syncScheduleExact);
+		this.KEY_SCHEDULE_CATCHUP = getString(R.string.key_syncScheduleCatchUpWindow);
+		this.KEY_SCHEDULE_RULES = getString(R.string.key_syncScheduleRules);
 
 		initSettings();
 	}
@@ -99,6 +109,7 @@ public class SettingsActivity extends PreferenceActivity implements
 		updatePreferenceSummary(KEY_THEME);
 		updatePreferenceSummary(KEY_FONT_SIZE);
 		updatePreferenceSummary(KEY_QUICK_TODOS);
+		updatePreferenceSummary(KEY_SCHEDULE_CATCHUP);
 	}
 
 
@@ -110,6 +121,27 @@ public class SettingsActivity extends PreferenceActivity implements
 			return; // 语言切换触发 recreate，无需更新 summary
 		}
 		updatePreferenceSummary(key);
+
+		// Sync Schedule: re-arm the alarm chain on any schedule change, and
+		// guide to the exact-alarm permission when "Exact timing" is enabled.
+		if (key.equals(KEY_SCHEDULE_ENABLED) || key.equals(KEY_SCHEDULE_EXACT)
+				|| key.equals(KEY_SCHEDULE_CATCHUP) || key.equals(KEY_SCHEDULE_RULES)) {
+			SyncSchedule.scheduleNext(this);
+			if (key.equals(KEY_SCHEDULE_EXACT)
+					&& appSettings.getBoolean(KEY_SCHEDULE_EXACT, false)
+					&& Build.VERSION.SDK_INT >= 31) {
+				// canScheduleExactAlarms() needs the API 31 guard first.
+				AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+				if (am != null && !am.canScheduleExactAlarms()) {
+					Toast.makeText(this,
+							R.string.preference_syncSchedule_exact_summary,
+							Toast.LENGTH_LONG).show();
+					startActivity(new Intent(
+							android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+							Uri.parse("package:" + getPackageName())));
+				}
+			}
+		}
 	}
 
 	@Override
@@ -197,6 +229,11 @@ public class SettingsActivity extends PreferenceActivity implements
 			summary = appSettings.getString(key, "");
 		} else if (key.equals(KEY_QUICK_TODOS)) {
 			summary = appSettings.getString(key, "");
+		} else if (key.equals(KEY_SCHEDULE_CATCHUP)) {
+			String value = appSettings.getString(key, "");
+			summary = OrgUtils.lookUpValueFromArray(this,
+					R.array.syncScheduleCatchUpWindows,
+					R.array.syncScheduleCatchUpWindowsVals, value);
 		}
 
 		if (!TextUtils.isEmpty(summary))
@@ -293,6 +330,9 @@ public class SettingsActivity extends PreferenceActivity implements
 						Toast.LENGTH_LONG).show();
 				// Refresh summaries to reflect imported values
 				initSettings();
+				// Imported config may change the schedule; re-arm as fallback
+				// (changing a preference in-app would also do this).
+				SyncSchedule.scheduleNext(this);
 			}
 		}
 	}

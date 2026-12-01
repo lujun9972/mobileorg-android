@@ -27,7 +27,9 @@ public class SyncConfigHelper {
 
     private static final Set<String> BOOLEAN_KEYS = new HashSet<String>(Arrays.asList(
             "doAutoSync",
-            "syncWifiOnly"
+            "syncWifiOnly",
+            SyncSchedule.KEY_ENABLED,
+            SyncSchedule.KEY_EXACT
     ));
 
     private static final Set<String> SYNC_KEYS = new HashSet<String>(Arrays.asList(
@@ -45,7 +47,11 @@ public class SyncConfigHelper {
             "webUser",
             "webPass",
             "indexFilePath",
-            "dropboxPath"
+            "dropboxPath",
+            SyncSchedule.KEY_ENABLED,
+            SyncSchedule.KEY_EXACT,
+            SyncSchedule.KEY_CATCHUP_WINDOW,
+            SyncSchedule.KEY_RULES
     ));
 
     public static final String DEFAULT_FILENAME = "mobileorg_sync_config.json";

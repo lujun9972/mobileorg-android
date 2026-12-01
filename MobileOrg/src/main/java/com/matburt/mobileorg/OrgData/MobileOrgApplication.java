@@ -45,6 +45,12 @@ public class MobileOrgApplication extends Application {
 			SyncService.startAlarm(getApplicationContext());
 			log("MobileOrgApplication.onCreate() SyncService.startAlarm done");
 
+			// Sync Schedule: re-arm the one-shot chain and run any missed
+			// point within the catch-up window (no-ops when schedule is off).
+			com.matburt.mobileorg.util.SyncSchedule.scheduleNext(getApplicationContext());
+			com.matburt.mobileorg.util.SyncSchedule.catchUpIfMissed(getApplicationContext());
+			log("MobileOrgApplication.onCreate() sync schedule armed");
+
 			// Create reminder notification channel
 			Compat.createNotificationChannelHigh(getApplicationContext(),
 				Compat.CHANNEL_REMINDER,

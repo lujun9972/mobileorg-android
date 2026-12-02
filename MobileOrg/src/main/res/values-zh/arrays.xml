@@ -86,4 +86,11 @@
         <item>每 10 个</item>
         <item>每 12 个</item>
     </string-array>
+    <string-array name="syncScheduleCatchUpWindows">
+        <item>关闭</item>
+        <item>30 分钟</item>
+        <item>1 小时</item>
+        <item>2 小时</item>
+        <item>4 小时</item>
+    </string-array>
 </resources>

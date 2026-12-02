@@ -10,7 +10,7 @@
 | Service / 权限 | 提前 return 后 onDestroy 判空、API 26+ startForeground/startForegroundService、每个 UI 入口独立做危险权限检查并给用户反馈、构造函数不做网络 I/O |
 | 广播 / Intent | sendBroadcast 前 setPackage、`CONSTANT.equals(getAction())`、preference intent 用 targetPackage/targetClass、AlarmManager 的 receiver exported=true |
 | 菜单 / ActionMode | `app:showAsAction`（非 android:）、长按菜单审计 **4 套** XML（node/node_uneditable/file/file_uneditable）、invalidateOptionsMenu 只在 SYNC_DONE 后、状态语义菜单项在 onPrepareActionMode 动态化 title/action |
-| UI / 主题 | MaterialComponents widget 显式 layout_width/height、双层主题（XML + Java）必须同步改、ListPreference 每个 entry 有代码分支、setTheme 只在 onCreate 生效（变更后 recreate）、Fragment 子类 public static、vector 用 xmlns:android |
+| UI / 主题 | MaterialComponents widget 显式 layout_width/height、双层主题（XML + Java）必须同步改、ListPreference 每个 entry 有代码分支、setTheme 只在 onCreate 生效（变更后 recreate）、Fragment 子类 public static、vector 用 xmlns:android、多模式对话框按钮状态随模式整体重算（校验函数勿跨模式接管） |
 | 数据层 / SQL | LIKE 模式经 `likePattern()` 转义+ESCAPE、计算值拼 LIKE 前守卫空串（`'%%'` 匹配全表）、写节点显式设 parentId/fileId、复制构造复制全部字段、setPayload 后需要本地可见就 write(resolver)、cursor 在 throw/finally 路径关闭 |
 | 定时器 / 闹钟 | 一次性 Handler 定时必须有周期兜底、API 31+ 精确闹钟需 SCHEDULE_EXACT_ALARM（无则回退 setWindow）、闹钟声音用 USAGE_ALARM 流（渠道 setSound(null,null)）、NumberPicker getValue 前 clearFocus |
 | 同步 / 文件 | pull 后清理远端已删文件、导出导入走 SAF（打开类 intent `setType("*/*")`）、配置不完整（如 calendarName 为空）在 Service 入口守卫跳过 |
@@ -77,6 +77,7 @@
 - **`OrgNodeListActivity` 无 onSaveInstanceState**：旋转可能出问题。
 - **AppCompat per-app language 持久化需 AppLocalesMetadataHolderService**（2026-08-27 手测）：API<33 上 `setApplicationLocales()` 默认只存内存。manifest 声明该 service（`enabled="false"` + `exported="false"` + `autoStoreLocales=true` meta-data），AppCompat 反射读取才持久化。非 AppCompat Activity 需 `attachBaseContext` 里 `createConfigurationContext` 手动 wrap（`OrgUtils.wrapForAppLocales`）。
 - **manifest label 的 ActionBar 标题不跟随语言切换**（2026-08-27 手测）：框架在 locale 应用前解析 `labelRes`。修复：`onCreate()` 显式 `setTitle(R.string.xxx)`（HelpActivity/HelpDetailActivity 受影响）。硬编码品牌名无需处理。
+- **多模式对话框的按钮启用状态必须随模式切换整体重算**（2026-12-02 真机手测）：只覆盖单一模式的校验函数（如 cron 文本校验）绝不能在对话框初始化时无条件跑——SyncScheduleActivity 保存按钮被 cron 空文本校验锁死在禁用态，而该模式下用户的交互（NumberPicker）不触发重算，永不复活；切一次模式反而是唯一解法。修复：模式相关 UI 状态收口到一个 `applyModeUi()`，种子与切换共用。
 
 ## 5. 数据层与 SQL
 

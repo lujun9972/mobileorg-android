@@ -10,7 +10,7 @@
 | Service / 权限 | 提前 return 后 onDestroy 判空、API 26+ startForeground/startForegroundService、每个 UI 入口独立做危险权限检查并给用户反馈、构造函数不做网络 I/O |
 | 广播 / Intent | sendBroadcast 前 setPackage、`CONSTANT.equals(getAction())`、preference intent 用 targetPackage/targetClass、AlarmManager 的 receiver exported=true |
 | 菜单 / ActionMode | `app:showAsAction`（非 android:）、长按菜单审计 **4 套** XML（node/node_uneditable/file/file_uneditable）、invalidateOptionsMenu 只在 SYNC_DONE 后、状态语义菜单项在 onPrepareActionMode 动态化 title/action |
-| UI / 主题 | MaterialComponents widget 显式 layout_width/height、双层主题（XML + Java）必须同步改、ListPreference 每个 entry 有代码分支、setTheme 只在 onCreate 生效（变更后 recreate）、Fragment 子类 public static、vector 用 xmlns:android、多模式对话框按钮状态随模式整体重算（校验函数勿跨模式接管） |
+| UI / 主题 | MaterialComponents widget 显式 layout_width/height、双层主题（XML + Java）必须同步改、ListPreference 每个 entry 有代码分支、**arrays 新数组同步 values-zh 覆盖**、setTheme 只在 onCreate 生效（变更后 recreate）、Fragment 子类 public static、vector 用 xmlns:android、多模式对话框按钮状态随模式整体重算（校验函数勿跨模式接管） |
 | 数据层 / SQL | LIKE 模式经 `likePattern()` 转义+ESCAPE、计算值拼 LIKE 前守卫空串（`'%%'` 匹配全表）、写节点显式设 parentId/fileId、复制构造复制全部字段、setPayload 后需要本地可见就 write(resolver)、cursor 在 throw/finally 路径关闭 |
 | 定时器 / 闹钟 | 一次性 Handler 定时必须有周期兜底、API 31+ 精确闹钟需 SCHEDULE_EXACT_ALARM（无则回退 setWindow）、闹钟声音用 USAGE_ALARM 流（渠道 setSound(null,null)）、NumberPicker getValue 前 clearFocus |
 | 同步 / 文件 | pull 后清理远端已删文件、导出导入走 SAF（打开类 intent `setType("*/*")`）、配置不完整（如 calendarName 为空）在 Service 入口守卫跳过 |
@@ -58,6 +58,7 @@
 - **菜单项语义随 Service 运行状态变化时必须在 `onPrepareActionMode()` 动态化 title/action**（2026-11-18 clock 菜单）：XML title 静态写死 + 点击 handler 恒发同一 action，toggle 语义对用户不可见——clock in 后菜单仍显示 "Clock in"，点击实为 service 内"结束旧时段+立即重开同节点"（计时起点静默重置）。修复模式：状态决策抽纯逻辑类 + JVM 测试（`ClockMenu.decide(clockedNodeId, nodeId)`，`getNodeID()` 无计时返回 -1 作哨兵），`onPrepareActionMode()` 设 title、点击按 state 分流 action（本节点→`ACTION_CLOCK_OUT`，其他→`ACTION_CLOCK_IN`，切换语义由 service 原有逻辑承担）；`findItem()` 判空自动适配无此项的 uneditable 菜单。同类遗留：`menu_record` 录制中仍显示（有 no-op 防护无害，低优先级）。
 - **主题系统两层独立体系**：(1) XML 主题（`themes.xml` + `OrgUtils.setTheme()`）控制 ActionBar/preference/对话框；(2) Java 主题（`Gui/Theme/`）控制 outline 渲染。新增主题选项必须同时更新两处 + `themes.xml` 定义匹配 style（parent 选对 dark/light 基底）。只改一层导致页面外观不一致。
 - **Preference 选项必须有实现分支**：`arrays.xml` 的每个 entry 都要有对应代码，否则静默落入默认（Monochrome 曾落 Light）。
+- **新增 arrays.xml 数组必须同步补 `values-zh/arrays.xml` 覆盖**（2026-12-02 补跑窗口）：CI 与 JVM 测试查不出（资源链接运行时才解析），中文 locale 的 summary 显示英文（"2 hours"），真机手测截图才暴露。review 审计：diff 新增 string-array 而 values-zh 无同名 → flag。
 - **主题变更 resume 不生效**：`setTheme()` 必须在 `setContentView()` 前调用。从设置改主题返回只触发 `onResume()`——用字段跟踪主题名，变化则 `recreate()`。只有 OutlineActivity 受影响（其他 Activity 每次新建）。
 - **MaterialComponents 迁移 parent 映射**：`Theme.AppCompat`→`Theme.MaterialComponents`、`Widget.AppCompat.ActionBar.Solid`→`Widget.MaterialComponents.ActionBar.Solid`。`.Inverse` 变体无等价物，用 `.Solid`（`Light.DarkActionBar` 已提供深色 ActionBar）。
 - **MaterialComponents widget 必须显式 layout_width/layout_height**：缺任何维度 inflate 时抛 `UnsupportedOperationException`（AppCompat widget 可继承默认，MaterialComponents 不行）。
@@ -102,6 +103,7 @@
 - **策略集中在 `ReminderScheduler.chooseAlarmStrategy()`**：API 31+ 无权限回退 `setWindow()`（**不是** `setExactAndAllowWhileIdle()`——仍抛 SecurityException）；API 23-30 用 `setExactAndAllowWhileIdle()`；每日总览用一次性 `setExact()` 在 receiver 中重新调度。
 - **前台服务一次性 Handler 定时必须有周期兜底**（MIUI/xaga 实测 20min 定时晚 25min）：`updateTick`（60s 自重新调度）兼做兜底——`getRemainingMillis() <= 0 && !isTimedOut()` 时调 `handlePomodoroTimeout()`。`handlePomodoroTimeout` 幂等（`isTimedOut()` 守卫——`markTimeout` 保持 running=true，所以不能只查 `isRunning()`）。
 - **saveClock 时间语义**：clock out 时 `endTime=System.currentTimeMillis()`、`startTime=endTime-duration`（向过去调整），不是 `endTime=startTime+duration`（会把结束时间推到未来）。
+- **dumpsys alarm 的 `Reason=alarm_cancelled` 段是历史审计快照**（2026-12-02）：验证闹钟生命周期时 grep 全文会把已取消闹钟的审计记录当活跃残留（曾 6 条"残留"虚惊——那恰是 cancel→set 链正确工作的证据）。活跃闹钟只看主列表区（输出前部首个 alarm 列表）的 tag 行。
 
 ## 7. 同步与文件
 
@@ -117,10 +119,11 @@
 - **instrumentation 中 `pm revoke` 已授予权限会杀 app 进程（=instrumentation 自己）**（2026-08-28，MIUI/API 27）：MIUI PowerKeeper 在权限撤销时 force-stop。grant 用例按字母序排最后（`@FixMethodOrder(NAME_ASCENDING)`+方法名编号）；@After 绝不 revoke——connectedAndroidTest 每次卸载重装，天然回到默认 denied 态。
 - **MIUI 权限弹窗的焦点检测不可靠**：`dumpsys window` 的 mCurrentFocus 未必移出 app 包名。可靠信号：对话框必然 pause 被覆盖的 activity——正向轮询 `scenario.getState() == Lifecycle.State.STARTED`（无 PAUSED 粒度），负向断言轮询期间恒 RESUMED。
 - **WebView 诊断三坑**（2026-08-26）：虚拟节点 uiautomator dump 中 x 可信 y 不可信（定位用截图像素分析）；`historyUrl=null` 时 `getUrl()` 恒 `about:blank`；`evaluateJavascript` 的合成 click 不触发 `shouldOverrideUrlLoading`，测试须直接驱动回调。
+- **uiautomator dump 快照滞后于真实 UI**（2026-12-02）：tap 后 dump 反复显示旧 checked/enabled 状态，误判"点击无效"连点多次（实际早已生效）。判断 UI 状态以截屏（`adb exec-out screencap -p`）为准，dump 只用来定位坐标。另：Preference 行 `enabled="false"` 是点击无效的第一嫌疑（dependency 总开关关时子项置灰）。
 - **loadDataWithBaseURL 的 baseUrl 决定相对链接解析**：页面内所有相对 URL 相对 baseUrl 解析，与实际读取路径无关。baseUrl 与资源目录不一致 → WebView 静默 ERR_FILE_NOT_FOUND、保留旧页面（"图片正常、链接没反应"）。baseUrl 从实际路径父目录推导；`shouldOverrideUrlLoading` 拦截 asset 前缀转回 `loadAsset()`（保留 dark class 注入）；共享资源用 `../` 上跳。
 - **测试 payload 构造坑**：`stripProperties()` 提取 `:ID:` 值要求行尾换行——写 `":ID: xxx\n"`，否则 getId() 返回 null 走 olp: 分支，测试伪通过。
 - **release 签名版不可 `run-as` 读 DB**（2026-11-17）：debug 版装过 app 后改用 CI release APK，`run-as` 报 "package not debuggable"。卸载前数据保全路径：`adb exec-out run-as … cat databases/MobileOrg.db > local.db`（趁还是 debug 版先拉）；装了 release 后只能靠远端投影反推（如 pomodoros.org 的 diff/md5/条目数）。设备无 sqlite3 二进制（非 root），本地 `sqlite3` 分析拉下来的副本。
-- **adb mDNS 自动重连造成 "more than one device/emulator"**（2026-11-17）：无线调试开启时 mDNS 会自动重连出 `adb-XXX._adb-tls-connect._tcp` 幽灵设备，即使手动 `adb disconnect` 过。所有 adb 命令带 `-s <ip>:<port>` 最稳；或每次 disconnect 幽灵条目。
+- **adb mDNS 自动重连造成 "more than one device/emulator"**（2026-11-17）：无线调试开启时 mDNS 会自动重连出 `adb-XXX._adb-tls-connect._tcp` 幽灵设备，即使手动 `adb disconnect` 过。所有 adb 命令带 `-s <ip>:<port>` 最稳；或每次 disconnect 幽灵条目。deploy.sh 守卫已改为解析 `adb devices`（多设备时列出并要求 `ANDROID_SERIAL`），不再误报"无设备连接"（2026-12-02）。
 - **Build APK workflow 不编译 test 源集——TDD 红必须 watch Instrumentation Tests**（2026-11-17）：push 引用不存在符号的失败测试时，Build APK（`assembleRelease`）照常绿，只有 `testDebugUnitTest` 步骤会红。验证红要看对 workflow；失败原因用 `gh run view <id> --log-failed | grep error:` 确认是预期符号缺失而非测试自身语法错误。
 
 ## 9. 工程流程

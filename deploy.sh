@@ -17,8 +17,16 @@ command -v gh >/dev/null || { echo "缺少 gh CLI"; exit 1; }
 command -v adb >/dev/null || { echo "缺少 adb"; exit 1; }
 
 # 设备在线检查——历史上两次数据丢失事故都发生在无确认的卸载/重装上
-if ! adb get-state >/dev/null 2>&1; then
+# 解析 adb devices 而非 get-state：mDNS 幽灵条目在场时 get-state 报
+# "more than one device" 非零退出，会被误判成无设备（2026-12-02 retro）
+mapfile -t DEVICES < <(adb devices | awk '/\tdevice$/{print $1}')
+if [ ${#DEVICES[@]} -eq 0 ]; then
   echo "无设备连接。先 adb connect <ip>:<port>（无线）或插 USB。"
+  exit 1
+fi
+if [ ${#DEVICES[@]} -gt 1 ] && [ -z "${ANDROID_SERIAL:-}" ]; then
+  echo "多个设备在线，先 export ANDROID_SERIAL=<serial> 指定一台："
+  printf '  %s\n' "${DEVICES[@]}"
   exit 1
 fi
 

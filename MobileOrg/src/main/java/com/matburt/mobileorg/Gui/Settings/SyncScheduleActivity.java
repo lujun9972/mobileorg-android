@@ -193,22 +193,37 @@ public class SyncScheduleActivity extends AppCompatActivity implements SyncSched
             }
         });
 
-        modeGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            boolean cronMode = checkedId == R.id.mode_cron;
-            timeSection.setVisibility(cronMode ? View.GONE : View.VISIBLE);
-            cronSection.setVisibility(cronMode ? View.VISIBLE : View.GONE);
-            // Switching to the cron track starts from the equivalent
-            // expression of the current structured state.
-            if (cronMode && cronInput.length() == 0) {
-                cronInput.setText(buildEquivalentExpression(hourPicker, minutePicker, weekdayGroup));
-            }
-            validateCron(String.valueOf(cronInput.getText()), cronPreview, saveButton);
-        });
+        modeGroup.setOnCheckedChangeListener((group, checkedId) ->
+                applyModeUi(checkedId == R.id.mode_cron, timeSection, cronSection,
+                        cronInput, hourPicker, minutePicker, weekdayGroup, cronPreview, saveButton));
 
-        // Apply visibility for the seeded mode and prime validation state.
-        boolean cronMode = modeGroup.getCheckedRadioButtonId() == R.id.mode_cron;
+        // Apply visibility and Save-button state for the seeded mode.
+        applyModeUi(modeGroup.getCheckedRadioButtonId() == R.id.mode_cron, timeSection,
+                cronSection, cronInput, hourPicker, minutePicker, weekdayGroup, cronPreview,
+                saveButton);
+    }
+
+    /**
+     * Mode-dependent dialog state. In time mode Save stays enabled — the
+     * weekday check happens on click (Toast, dialog stays open). In cron
+     * mode Save follows the expression's validity. The Save button must
+     * never be driven by cron validation while in time mode: that left it
+     * permanently grey since picking a time touches no text.
+     */
+    private void applyModeUi(boolean cronMode, View timeSection, View cronSection,
+            TextInputEditText cronInput, NumberPicker hourPicker, NumberPicker minutePicker,
+            ChipGroup weekdayGroup, TextView cronPreview, Button saveButton) {
         timeSection.setVisibility(cronMode ? View.GONE : View.VISIBLE);
         cronSection.setVisibility(cronMode ? View.VISIBLE : View.GONE);
+        if (!cronMode) {
+            saveButton.setEnabled(true);
+            return;
+        }
+        // Switching to the cron track starts from the equivalent expression
+        // of the current structured state.
+        if (cronInput.length() == 0) {
+            cronInput.setText(buildEquivalentExpression(hourPicker, minutePicker, weekdayGroup));
+        }
         validateCron(String.valueOf(cronInput.getText()), cronPreview, saveButton);
     }
 
